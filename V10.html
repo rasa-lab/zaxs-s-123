@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZAXS :: DASHBOARD PROTOCOL v2.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <style>
+        /* =================== RESET & BASE =================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Exo 2', sans-serif; background: #0a0a0a; color: #f0f0f0; overflow-x: hidden; height: 100vh; user-select: none; }
+        #app { display: none; height: 100vh; position: relative; }
+        
+        /* =================== BOOTING =================== */
+        #booting { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .boot-logo { font-family: 'Orbitron', sans-serif; font-size: 3rem; color: #00ff00; text-shadow: 0 0 10px #00ff00; margin-bottom: 2rem; animation: pulse 1.5s infinite; }
+        .boot-bar { width: 80%; max-width: 300px; height: 4px; background: #333; border-radius: 2px; overflow: hidden; }
+        .boot-fill { height: 100%; background: linear-gradient(90deg, #00ff00, #00cc00); width: 0%; transition: width 0.3s; }
+        .boot-text { margin-top: 1rem; font-size: 0.9rem; color: #888; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+        
+        /* =================== LOGIN =================== */
+        #loginScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #111, #000); z-index: 9998; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .login-box { background: rgba(20,20,30,0.9); padding: 2rem; border-radius: 10px; box-shadow: 0 0 30px rgba(0,255,0,0.2); width: 90%; max-width: 350px; }
+        .login-title { font-family: 'Orbitron', sans-serif; color: #00ff00; text-align: center; margin-bottom: 1.5rem; }
+        .input-group { margin-bottom: 1rem; }
+        .input-group label { display: block; margin-bottom: 0.3rem; color: #ccc; }
+        .input-group input { width: 100%; padding: 0.8rem; background: #222; border: 1px solid #00aa00; border-radius: 5px; color: #fff; font-family: 'Exo 2', sans-serif; }
+        .login-btn { width: 100%; padding: 0.9rem; background: linear-gradient(90deg, #00aa00, #008800); border: none; border-radius: 5px; color: white; font-weight: bold; cursor: pointer; transition: all 0.3s; margin-top: 0.5rem; }
+        .login-btn:hover { background: linear-gradient(90deg, #00cc00, #00aa00); }
+        .login-msg { margin-top: 1rem; text-align: center; color: #ff5555; font-size: 0.9rem; }
+        .register-link { margin-top: 1rem; text-align: center; color: #888; font-size: 0.9rem; }
+        .register-link a { color: #00aaff; cursor: pointer; }
+        
+        /* =================== HEADER =================== */
+        .header { background: rgba(10,15,20,0.95); height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; border-bottom: 1px solid #00ff00; position: sticky; top: 0; z-index: 100; }
+        .header-left, .header-right { display: flex; align-items: center; }
+        .menu-btn, .theme-btn, .sound-btn, .chat-user-btn, .user-btn, .notif-btn { background: none; border: 1px solid #00aa00; color: #00ff00; width: 36px; height: 36px; border-radius: 5px; margin: 0 0.2rem; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+        .logo { font-family: 'Orbitron', sans-serif; color: #00ff00; font-size: 1.5rem; margin-left: 0.5rem; }
+        .badge { position: absolute; top: -5px; right: -5px; background: #ff5555; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; }
+        
+        /* =================== SIDEBAR =================== */
+        .sidebar { position: fixed; top: 50px; left: -300px; width: 300px; height: calc(100% - 50px); background: rgba(15,20,30,0.98); z-index: 99; transition: left 0.3s; overflow-y: auto; padding: 1rem; border-right: 1px solid #00aa00; }
+        .sidebar.open { left: 0; }
+        .sidebar-title { color: #00ff00; margin-bottom: 1rem; font-size: 1.1rem; display: flex; justify-content: space-between; }
+        .sidebar-item { padding: 0.8rem; margin-bottom: 0.5rem; background: rgba(30,40,50,0.5); border-radius: 5px; cursor: pointer; display: flex; align-items: center; transition: all 0.2s; color: #ccc; border-left: 3px solid transparent; }
+        .sidebar-item:hover { background: rgba(0,100,0,0.3); border-left-color: #00ff00; color: #fff; }
+        .sidebar-item i { margin-right: 0.7rem; color: #00aa00; }
+        .sidebar-item .badge { position: static; margin-left: auto; }
+        
+        /* =================== MAIN CONTENT =================== */
+        .main-content { padding: 1rem; height: calc(100% - 100px); overflow-y: auto; transition: margin-left 0.3s; }
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* =================== DASHBOARD GRID =================== */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .card { background: rgba(25,30,40,0.8); border-radius: 10px; padding: 1rem; border: 1px solid #00aa00; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .card-title { color: #00ff00; margin-bottom: 0.8rem; font-size: 1.1rem; border-bottom: 1px solid #333; padding-bottom: 0.5rem; display: flex; justify-content: space-between; }
+        
+        /* =================== CHAT PRIVAT UI =================== */
+        .chat-private-container { display: flex; height: 80vh; }
+        .chat-list { width: 30%; border-right: 1px solid #333; overflow-y: auto; }
+        .chat-area { width: 70%; display: flex; flex-direction: column; }
+        .chat-header { background: rgba(0,100,200,0.9); padding: 1rem; color: white; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; background: #0f1520; }
+        .chat-input-area { display: flex; padding: 0.5rem; background: #222; border-top: 1px solid #00aa00; }
+        .chat-input { flex: 1; padding: 0.8rem; background: #000; color: white; border: 1px solid #00aa00; border-radius: 5px; }
+        .chat-send { background: #00aa00; color: white; border: none; padding: 0 1.5rem; margin-left: 0.5rem; border-radius: 5px; cursor: pointer; }
+        
+        /* =================== MESSAGE STYLES =================== */
+        .message { margin-bottom: 0.8rem; padding: 0.6rem; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
+        .message.sent { background: rgba(0,100,200,0.3); margin-left: auto; border: 1px solid #00aaff; }
+        .message.received { background: rgba(50,50,50,0.5); margin-right: auto; border: 1px solid #555; }
+        .message .sender { font-weight: bold; color: #00ff00; font-size: 0.8rem; }
+        .message .time { font-size: 0.7rem; color: #aaa; float: right; }
+        
+        /* =================== USER LIST =================== */
+        .user-list { max-height: 400px; overflow-y: auto; }
+        .user-item { padding: 0.7rem; border-bottom: 1px solid #333; display: flex; align-items: center; cursor: pointer; }
+        .user-item:hover { background: rgba(0,100,0,0.2); }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00aa00; display: flex; align-items: center; justify-content: center; margin-right: 0.8rem; font-size: 1.2rem; }
+        .user-info { flex: 1; }
+        .user-name { font-weight: bold; }
+        .user-role { font-size: 0.8rem; color: #aaa; }
+        .user-status { width: 10px; height: 10px; border-radius: 50%; margin-left: 0.5rem; }
+        .status-online { background: #00ff00; }
+        .status-offline { background: #ff5555; }
+        
+        /* =================== MODAL =================== */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: #151a25; padding: 2rem; border-radius: 10px; width: 90%; max-width: 500px; border: 2px solid #00ff00; max-height: 80vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .modal-title { color: #00ff00; }
+        .close-modal { background: #ff5555; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
+        
+        /* =================== NAV BOTTOM =================== */
+        .nav-bottom { position: fixed; bottom: 0; left: 0; width: 100%; height: 50px; background: rgba(10,15,20,0.95); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #00aa00; z-index: 100; }
+        .nav-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #888; cursor: pointer; transition: all 0.2s; }
+        .nav-item.active { color: #00ff00; background: rgba(0,100,0,0.2); }
+        .nav-item i { font-size: 1.2rem; margin-bottom: 0.2rem; }
+        .nav-label { font-size: 0.7rem; }
+        
+        /* =================== SCROLLBAR =================== */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #222; }
+        ::-webkit-scrollbar-thumb { background: #00aa00; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00ff00; }
+        
+        /* =================== UTILITY =================== */
+        .text-center { text-align: center; }
+        .mt-1 { margin-top: 1rem; }
+        .mb-1 { margin-bottom: 1rem; }
+        .d-none { display: none; }
+        .d-block { display: block; }
+        
+        /* =================== RESPONSIVE =================== */
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .chat-private-container { flex-direction: column; height: 70vh; }
+            .chat-list, .chat-area { width: 100%; }
+            .chat-list { height: 40%; }
+            .chat-area { height: 60%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- BOOTING -->
+    <div id="booting">
+        <div class="boot-logo">ZAXS PROTOCOL v2.0</div>
+        <div class="boot-bar"><div class="boot-fill" id="bootFill"></div></div>
+        <div class="boot-text" id="bootText">Menginisialisasi kernel...</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2 class="login-title">AUTHENTICATION REQUIRED</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="loginUsername" placeholder="Masukkan username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="Masukkan password">
+            </div>
+            <button class="login-btn" id="btnLogin">LOGIN</button>
+            <div class="login-msg" id="loginMsg"></div>
+            <div class="register-link">Belum punya akun? <a id="showRegister">Daftar disini</a></div>
+        </div>
+    </div>
+
+    <!-- REGISTER MODAL -->
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">BUAT AKUN BARU</h3>
+                <button class="close-modal" onclick="closeModal('registerModal')">&times;</button>
+            </div>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="regUsername" placeholder="Min. 3 karakter">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="regPassword" placeholder="Min. 6 karakter">
+            </div>
+            <div class="input-group">
+                <label>Konfirmasi Password</label>
+                <input type="password" id="regConfirm" placeholder="Ulangi password">
+            </div>
+            <div class="input-group">
+                <label>Role</label>
+                <select id="regRole" class="login-btn" style="padding:0.8rem;">
+                    <option value="user">User</option>
+                    <option value="reseller">Reseller</option>
+                    <option value="admin">Admin</option>
+                    <option value="owner">Owner</option>
+                </select>
+            </div>
+            <button class="login-btn" id="btnRegister">BUAT AKUN</button>
+            <div class="login-msg" id="regMsg"></div>
+        </div>
+    </div>
+
+    <!-- APLIKASI UTAMA -->
+    <div id="app">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-left">
+                <button class="menu-btn" id="menuToggle"><i class="fas fa-bars"></i></button>
+                <div class="logo">ZAXS</div>
+            </div>
+            <div class="header-right">
+                <button class="theme-btn" id="themeToggle"><i class="fas fa-moon"></i></button>
+                <button class="sound-btn" id="soundToggle"><i class="fas fa-volume-up"></i></button>
+                <button class="notif-btn" id="notifToggle" title="Notifikasi">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge d-none" id="notifBadge">0</span>
+                </button>
+                <button class="chat-user-btn" id="chatUserToggle" title="Chat"><i class="fas fa-comments"></i></button>
+                <button class="user-btn" id="userToggle" title="Profile"><i class="fas fa-user"></i></button>
+            </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-title">
+                <span><i class="fas fa-cog"></i> SYSTEM MENU</span>
+                <span style="font-size:0.9rem; color:#0f0;" id="userRoleDisplay"></span>
+            </div>
+            <div class="sidebar-item" data-page="dashboard"><i class="fas fa-home"></i> Dashboard</div>
+            <div class="sidebar-item" data-page="chatPrivate"><i class="fas fa-comment-dots"></i> Chat Privat</div>
+            <div class="sidebar-item" data-page="globalChat"><i class="fas fa-globe"></i> Chat Global</div>
+            <div class="sidebar-item" data-page="onlineUsers"><i class="fas fa-users"></i> Online Users</div>
+            <div class="sidebar-item" data-page="manageUsers"><i class="fas fa-user-cog"></i> Kelola User</div>
+            <div class="sidebar-item" data-page="tools"><i class="fas fa-tools"></i> Tools</div>
+            <div class="sidebar-item" data-page="games"><i class="fas fa-gamepad"></i> Games</div>
+            <div class="sidebar-item" data-page="market"><i class="fas fa-store"></i> Marketplace</div>
+            <div class="sidebar-item" data-page="adminPanel"><i class="fas fa-lock"></i> Admin Panel</div>
+            <div class="sidebar-item" data-page="jailbreak"><i class="fas fa-unlock"></i> Prompt Jailbreak</div>
+            <div class="sidebar-item" data-page="settings"><i class="fas fa-sliders-h"></i> Pengaturan</div>
+            <div class="sidebar-item" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content" id="mainContent">
+            <!-- DASHBOARD -->
+            <div class="page active" id="pageDashboard">
+                <h2 style="color:#00ff00;">DASHBOARD UTAMA</h2>
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-title"><i class="fas fa-user"></i> INFO AKUN</div>
+                        <div id="accountInfo">Memuat...</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><i class="fas fa-chart-line"></i> STATISTIK</div>
+                        <div>Total User: <span id="totalUsers">0</span></div>
+                        <div>Online: <span id="onlineCount">0</span></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><i class="fas fa-clock"></i> WAKTU</div>
+                        <div id="liveTime">00:00:00</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><i class="fas fa-comments"></i> CHAT TERBARU</div>
+                        <div id="recentChats">Tidak ada pesan</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHAT PRIVAT -->
+            <div class="page" id="pageChatPrivate">
+                <h2 style="color:#00ff00;">CHAT PRIVAT (WhatsApp Style)</h2>
+                <div class="chat-private-container">
+                    <div class="chat-list" id="privateChatList">
+                        <div class="user-item" onclick="startNewChat()">
+                            <div class="user-avatar"><i class="fas fa-plus"></i></div>
+                            <div class="user-info">
+                                <div class="user-name">Chat Baru</div>
+                                <div class="user-role">Klik untuk mulai chat</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-area" id="privateChatArea" style="display:none;">
+                        <div class="chat-header" id="privateChatHeader">
+                            <h3>Pilih percakapan</h3>
+                        </div>
+                        <div class="chat-messages" id="privateChatMessages"></div>
+                        <div class="chat-input-area">
+                            <input type="text" class="chat-input" id="privateChatInput" placeholder="Ketik pesan...">
+                            <button class="chat-send" id="privateChatSend"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHAT GLOBAL -->
+            <div class="page" id="pageGlobalChat">
+                <h2 style="color:#00ff00;">CHAT GLOBAL</h2>
+                <div class="chat-container">
+                    <div class="chat-header" style="background:#0066cc;">
+                        <h3>💬 GLOBAL CHAT ROOM</h3>
+                        <small>Semua user dapat mengirim pesan</small>
+                    </div>
+                    <div class="chat-messages" id="globalChatMessages"></div>
+                    <div class="chat-input-area">
+                        <input type="text" class="chat-input" id="globalChatInput" placeholder="Ketik pesan...">
+                        <button class="chat-send" id="globalChatSend"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ONLINE USERS -->
+            <div class="page" id="pageOnlineUsers">
+                <h2 style="color:#00ff00;">ONLINE USERS</h2>
+                <div class="user-list" id="onlineUsersList"></div>
+            </div>
+
+            <!-- KELOLA USER -->
+            <div class="page" id="pageManageUsers">
+                <h2 style="color:#00ff00;">KELOLA USER</h2>
+                <div class="card">
+                    <div class="card-title">
+                        <span><i class="fas fa-user-plus"></i> BUAT USER BARU</span>
+                       <button class="login-btn" style="padding:0.5rem;" onclick="showCreateUserModal()">Tambah User</button>
+                    </div>
+                    <div class="user-list" id="allUsersList"></div>
+                </div>
+            </div>
+
+            <!-- TOOLS (83 FITUR) -->
+            <div class="page" id="pageTools">
+                <h2 style="color:#00ff00;">TOOLS & UTILITIES (25+ Fitur)</h2>
+                <div class="tools-grid" id="toolsGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:1rem;"></div>
+            </div>
+
+            <!-- GAMES -->
+            <div class="page" id="pageGames">
+                <h2 style="color:#00ff00;">GAMES (20 Games)</h2>
+                <div class="games-grid" id="gamesGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:1rem;"></div>
+            </div>
+
+            <!-- MARKETPLACE -->
+            <div class="page" id="pageMarket">
+                <h2 style="color:#00ff00;">MARKETPLACE</h2>
+                <div class="market-grid" id="marketGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:1rem;"></div>
+            </div>
+
+            <!-- ADMIN PANEL -->
+            <div class="page" id="pageAdminPanel">
+                <h2 style="color:#00ff00;">ADMIN PANEL</h2>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-shield-alt"></i> ADMINISTRASI SISTEM</div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:1rem;">
+                        <button class="login-btn" onclick="showCreateUserModal()">Buat User</button>
+                        <button class="login-btn" onclick="deleteAllChats()">Hapus Chat</button>
+                        <button class="login-btn" onclick="exportData()">Export Data</button>
+                        <button class="login-btn" onclick="systemInfo()">System Info</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROMPT JAILBREAK -->
+            <div class="page" id="pageJailbreak">
+                <h2 style="color:#00ff00;">PROMPT JAILBREAK</h2>
+                <div id="jailbreakContent"></div>
+            </div>
+
+            <!-- SETTINGS -->
+            <div class="page" id="pageSettings">
+                <h2 style="color:#00ff00;">PENGATURAN</h2>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-user-cog"></i> PROFIL</div>
+                    <div id="profileSettings"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAV BOTTOM -->
+        <div class="nav-bottom">
+            <div class="nav-item active" data-page="dashboard"><i class="fas fa-home"></i><div class="nav-label">Home</div></div>
+            <div class="nav-item" data-page="chatPrivate"><i class="fas fa-comment-dots"></i><div class="nav-label">Chat</div></div>
+            <div class="nav-item" data-page="tools"><i class="fas fa-tools"></i><div class="nav-label">Tools</div></div>
+            <div class="nav-item" data-page="games"><i class="fas fa-gamepad"></i><div class="nav-label">Games</div></div>
+        </div>
+    </div>
+
+    <!-- MODAL BUAT USER -->
+    <div class="modal" id="createUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">BUAT USER BARU</h3>
+                <button class="close-modal" onclick="closeModal('createUserModal')">&times;</button>
+            </div>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="newUsername" placeholder="Min. 3 karakter">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="newPassword" placeholder="Min. 6 karakter">
+            </div>
+            <div class="input-group">
+                <label>Role</label>
+                <select id="newUserRole" class="login-btn" style="padding:0.8rem;">
+                    <option value="user">User</option>
+                    <option value="reseller">Reseller</option>
+                    <option value="admin">Admin</option>
+                    <option value="owner">Owner</option>
+                </select>
+            </div>
+            <button class="login-btn" id="btnCreateUser">BUAT USER</button>
+            <div class="login-msg" id="createUserMsg"></div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIH USER UNTUK CHAT -->
+    <div class="modal" id="selectUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">PILIH USER UNTUK CHAT</h3>
+                <button class="close-modal" onclick="closeModal('selectUserModal')">&times;</button>
+            </div>
+            <div class="user-list" id="selectUserList"></div>
+        </div>
+    </div>
+
+    <!-- MODAL NOTIFIKASI -->
+    <div class="modal" id="notifModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">NOTIFIKASI</h3>
+                <button class="close-modal" onclick="closeModal('notifModal')">&times;</button>
+            </div>
+            <div id="notifList"></div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment-timezone/0.5.40/moment-timezone-with-data.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <script>
+        // =================== KONFIGURASI FIREBASE ===================
+        // GANTI databaseURL DENGAN URL MILIKMU!
+        const firebaseConfig = {
+            apiKey: "AIzaSyBqEIaE2Av4EVVyoRDDLpGViPHoDWmTh1c",
+            authDomain: "zaxs-f5306.firebaseapp.com",
+            databaseURL: "https://zaxs-f5306-default-rtdb.asia-southeast1.firebasedatabase.app", // ← GANTI INI!
+            projectId: "zaxs-f5306",
+            storageBucket: "zaxs-f5306.firebasestorage.app",
+            messagingSenderId: "582874980027",
+            appId: "1:582874980027:web:16ed67ba4af5d8ed27539e"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const auth = firebase.auth();
+
+        // =================== VARIABEL GLOBAL ===================
+        let currentUser = null;
+        let currentChatWith = null;
+        let notifications = [];
+        let allUsers = {};
+        let onlineUsers = {};
+
+        // =================== ROLE HIERARCHY ===================
+        const roleHierarchy = {
+            'owner': 4,
+            'admin': 3,
+            'reseller': 2,
+            'user': 1
+        };
+
+        const rolePermissions = {
+            'owner': ['owner', 'admin', 'reseller', 'user'],
+            'admin': ['reseller', 'user'],
+            'reseller': ['user'],
+            'user': []
+        };
+
+        // =================== BOOTING SEQUENCE ===================
+        const bootTexts = [
+            "Menginisialisasi kernel...",
+            "Memuat modul keamanan...",
+            "Menghubungkan ke Firebase...",
+            "Menyiapkan antarmuka...",
+            "Memuat data user...",
+            "Mengaktifkan protokol...",
+            "Sistem siap."
+        ];
+
+        function startBooting() {
+            let i = 0;
+            const interval = setInterval(() => {
+                document.getElementById('bootFill').style.width = (i + 1) * 14.3 + '%';
+                document.getElementById('bootText').textContent = bootTexts[i];
+                i++;
+                if (i >= bootTexts.length) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        document.getElementById('booting').style.display = 'none';
+                        document.getElementById('loginScreen').style.display = 'flex';
+                    }, 500);
+                }
+            }, 500);
+        }
+
+        // =================== AUTHENTICATION SYSTEM ===================
+        document.getElementById('btnLogin').onclick = async function() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!username || !password) {
+                showMessage('loginMsg', 'Username dan password harus diisi!', 'error');
+                return;
+            }
+
+            try {
+                // Cek di database Firebase
+                const snapshot = await database.ref('users/' + username).once('value');
+                if (!snapshot.exists()) {
+                    showMessage('loginMsg', 'User tidak ditemukan!', 'error');
+                    return;
+                }
+
+                const userData = snapshot.val();
+                if (userData.password !== password) {
+                    showMessage('loginMsg', 'Password salah!', 'error');
+                    return;
+                }
+
+                // Login berhasil
+                currentUser = {
+                    username: username,
+                    role: userData.role,
+                    createdBy: userData.createdBy || 'system'
+                };
+
+                showMessage('loginMsg', 'Login berhasil!', 'success');
+                
+                // Update online status
+                await updateOnlineStatus();
+                
+                // Load data
+                setTimeout(() => {
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('app').style.display = 'block';
+                    initDashboard();
+                    loadAllUsers();
+                    loadGlobalChat();
+                    loadPrivateChats();
+                    loadNotifications();
+                    startLiveUpdates();
+                }, 800);
+
+            } catch (error) {
+                showMessage('loginMsg', 'Error: ' + error.message, 'error');
+            }
+        };
+
+        // =================== REGISTRATION SYSTEM ===================
+        document.getElementById('showRegister').onclick = function() {
+            document.getElementById('registerModal').style.display = 'flex';
+        };
+
+        document.getElementById('btnRegister').onclick = async function() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            const role = document.getElementById('regRole').value;
+
+            if (!username || !password) {
+                showMessage('regMsg', 'Semua field harus diisi!', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                showMessage('regMsg', 'Password minimal 6 karakter!', 'error');
+                return;
+            }
+
+            if (password !== confirm) {
+                showMessage('regMsg', 'Password tidak cocok!', 'error');
+                return;
+            }
+
+            try {
+                // Cek jika username sudah ada
+                const snapshot = await database.ref('users/' + username).once('value');
+                if (snapshot.exists()) {
+                    showMessage('regMsg', 'Username sudah digunakan!', 'error');
+                    return;
+                }
+
+                // Buat user baru
+                await database.ref('users/' + username).set({
+                    username: username,
+                    password: password,
+                    role: role,
+                    createdBy: 'self-register',
+                    createdAt: Date.now()
+                });
+
+                showMessage('regMsg', 'Registrasi berhasil! Silakan login.', 'success');
+                setTimeout(() => {
+                    closeModal('registerModal');
+                    document.getElementById('regUsername').value = '';
+                    document.getElementById('regPassword').value = '';
+                    document.getElementById('regConfirm').value = '';
+                }, 1500);
+
+            } catch (error) {
+                showMessage('regMsg', 'Error: ' + error.message, 'error');
+            }
+        };
+
+        // =================== USER MANAGEMENT ===================
+        async function loadAllUsers() {
+            const snapshot = await database.ref('users').once('value');
+            allUsers = snapshot.val() || {};
+            updateUserList();
+        }
+
+        function updateUserList() {
+            const container = document.getElementById('allUsersList');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            Object.values(allUsers).forEach(user => {
+                if (user.username === currentUser.username) return;
+                
+                const div = document.createElement('div');
+                div.className = 'user-item';
+                div.innerHTML = `
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-info">
+                        <div class="user-name">${user.username}</div>
+                        <div class="user-role">Role: ${user.role} | Dibuat oleh: ${user.createdBy || 'system'}</div>
+                    </div>
+                    ${canDeleteUser(user) ? `<button class="login-btn" style="padding:0.3rem; font-size:0.8rem;" onclick="deleteUser('${user.username}')">Hapus</button>` : ''}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function canCreateUser(roleToCreate) {
+            const userRole = currentUser.role;
+            return rolePermissions[userRole]?.includes(roleToCreate) || false;
+        }
+
+        function canDeleteUser(targetUser) {
+            if (!currentUser) return false;
+            if (currentUser.role === 'owner') return true;
+            if (targetUser.role === 'owner') return false;
+            
+            const currentRoleLevel = roleHierarchy[currentUser.role];
+            const targetRoleLevel = roleHierarchy[targetUser.role];
+            
+            return currentRoleLevel > targetRoleLevel;
+        }
+
+        function showCreateUserModal() {
+            const select = document.getElementById('newUserRole');
+            select.innerHTML = '';
+            
+            // Filter role berdasarkan permission
+            rolePermissions[currentUser.role].forEach(role => {
+                const option = document.createElement('option');
+                option.value = role;
+                option.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+                select.appendChild(option);
+            });
+
+            if (select.options.length === 0) {
+                alert('Anda tidak memiliki izin membuat user!');
+                return;
+            }
+
+            document.getElementById('createUserModal').style.display = 'flex';
+        }
+
+        document.getElementById('btnCreateUser').onclick = async function() {
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newUserRole').value;
+
+            if (!username || !password) {
+                showMessage('createUserMsg', 'Semua field harus diisi!', 'error');
+                return;
+            }
+
+            if (!canCreateUser(role)) {
+                showMessage('createUserMsg', 'Anda tidak memiliki izin membuat role ini!', 'error');
+                return;
+            }
+
+            try {
+                const snapshot = await database.ref('users/' + username).once('value');
+                if (snapshot.exists()) {
+                    showMessage('createUserMsg', 'Username sudah digunakan!', 'error');
+                    return;
+                }
+
+                await database.ref('users/' + username).set({
+                    username: username,
+                    password: password,
+                    role: role,
+                    createdBy: currentUser.username,
+                    createdAt: Date.now()
+                });
+
+                showMessage('createUserMsg', 'User berhasil dibuat!', 'success');
+                setTimeout(() => {
+                    closeModal('createUserModal');
+                    loadAllUsers();
+                }, 1500);
+
+            } catch (error) {
+                showMessage('createUserMsg', 'Error: ' + error.message, 'error');
+            }
+        };
+
+        async function deleteUser(username) {
+            if (!confirm(`Hapus user ${username}?`)) return;
+            
+            try {
+                await database.ref('users/' + username).remove();
+                alert('User berhasil dihapus!');
+                loadAllUsers();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // =================== ONLINE STATUS SYSTEM ===================
+        async function updateOnlineStatus() {
+            if (!currentUser) return;
+            
+            const userRef = database.ref('onlineUsers/' + currentUser.username);
+            await userRef.set({
+                username: currentUser.username,
+                role: currentUser.role,
+                lastSeen: Date.now()
+            });
+
+            // Hapus saat user keluar
+            window.addEventListener('beforeunload', () => {
+                userRef.remove();
+            });
+
+            // Monitor online users
+            database.ref('onlineUsers').on('value', (snapshot) => {
+                onlineUsers = snapshot.val() || {};
+                updateOnlineUsersList();
+            });
+        }
+
+        function updateOnlineUsersList() {
+            const container = document.getElementById('onlineUsersList');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            Object.values(onlineUsers).forEach(user => {
+                const div = document.createElement('div');
+                div.className = 'user-item';
+                div.onclick = () => startPrivateChat(user.username);
+                div.innerHTML = `
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-info">
+                        <div class="user-name">${user.username}</div>
+                        <div class="user-role">${user.role}</div>
+                    </div>
+                    <div class="user-status status-online"></div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // =================== CHAT SYSTEM ===================
+        // Global Chat
+        function loadGlobalChat() {
+            database.ref('globalChat').limitToLast(50).on('value', (snapshot) => {
+                const messages = snapshot.val();
+                const container = document.getElementById('globalChatMessages');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                if (!messages) return;
+                
+                Object.values(messages).forEach(msg => {
+                    const div = document.createElement('div');
+                    div.className = msg.sender === currentUser.username ? 'message sent' : 'message received';
+                    div.innerHTML = `
+                        <div class="sender">${msg.sender}</div>
+                        ${msg.text}
+                        <div class="time">${new Date(msg.time).toLocaleTimeString()}</div>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+
+        document.getElementById('globalChatSend').onclick = sendGlobalChat;
+        document.getElementById('globalChatInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendGlobalChat();
+        });
+
+        function sendGlobalChat() {
+            const input = document.getElementById('globalChatInput');
+            const text = input.value.trim();
+            if (!text || !currentUser) return;
+            
+            database.ref('globalChat').push().set({
+                sender: currentUser.username,
+                text: text,
+                time: Date.now()
+            });
+            input.value = '';
+        }
+
+        // Private Chat
+        function loadPrivateChats() {
+            if (!currentUser) return;
+            
+            // Load chat list
+            database.ref('privateChats/' + currentUser.username).on('value', (snapshot) => {
+                const chats = snapshot.val() || {};
+                updatePrivateChatList(chats);
+            });
+        }
+
+        function updatePrivateChatList(chats) {
+            const container = document.getElementById('privateChatList');
+            if (!container) return;
+            
+            // Keep "New Chat" button
+            container.innerHTML = `
+                <div class="user-item" onclick="showSelectUserModal()">
+                    <div class="user-avatar"><i class="fas fa-plus"></i></div>
+                    <div class="user-info">
+                        <div class="user-name">Chat Baru</div>
+                        <div class="user-role">Klik untuk mulai chat</div>
+                    </div>
+                </div>
+            `;
+            
+            // Add existing chats
+            Object.keys(chats).forEach(otherUser => {
+                const lastMsg = chats[otherUser].lastMessage || '';
+                const time = chats[otherUser].timestamp ? new Date(chats[otherUser].timestamp).toLocaleTimeString() : '';
+                
+                const div = document.createElement('div');
+                div.className = 'user-item';
+                div.onclick = () => openPrivateChat(otherUser);
+                div.innerHTML = `
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-info">
+                        <div class="user-name">${otherUser}</div>
+                        <div class="user-role">${lastMsg.substring(0, 30)}...</div>
+                    </div>
+                    <div class="user-status ${onlineUsers[otherUser] ? 'status-online' : 'status-offline'}"></div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function showSelectUserModal() {
+            const container = document.getElementById('selectUserList');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            Object.values(allUsers).forEach(user => {
+                if (user.username === currentUser.username) return;
+                
+                const div = document.createElement('div');
+                div.className = 'user-item';
+                div.onclick = () => {
+                    closeModal('selectUserModal');
+                    startPrivateChat(user.username);
+                };
+                div.innerHTML = `
+                    <div class="user-avatar"><i class="fas fa-user"></i></div>
+                    <div class="user-info">
+                        <div class="user-name">${user.username}</div>
+                        <div class="user-role">${user.role}</div>
+                    </div>
+                    <div class="user-status ${onlineUsers[user.username] ? 'status-online' : 'status-offline'}"></div>
+                `;
+                container.appendChild(div);
+            });
+            
+            document.getElementById('selectUserModal').style.display = 'flex';
+        }
+
+        function startPrivateChat(otherUser) {
+            currentChatWith = otherUser;
+            openPrivateChat(otherUser);
+        }
+
+        function openPrivateChat(otherUser) {
+            currentChatWith = otherUser;
+            
+            // Update UI
+            document.getElementById('privateChatArea').style.display = 'flex';
+            document.getElementById('privateChatHeader').innerHTML = `
+                <h3>Chat dengan ${otherUser}</h3>
+                <small>${onlineUsers[otherUser] ? '🟢 Online' : '🔴 Offline'}</small>
+            `;
+            
+            // Load messages
+            loadPrivateMessages(otherUser);
+        }
+
+        function loadPrivateMessages(otherUser) {
+            const chatId = [currentUser.username, otherUser].sort().join('_');
+            database.ref('privateMessages/' + chatId).limitToLast(100).on('value', (snapshot) => {
+                const messages = snapshot.val();
+                const container = document.getElementById('privateChatMessages');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                if (!messages) return;
+                
+                Object.values(messages).forEach(msg => {
+                    const div = document.createElement('div');
+                    div.className = msg.sender === currentUser.username ? 'message sent' : 'message received';
+                    div.innerHTML = `
+                        <div class="sender">${msg.sender}</div>
+                        ${msg.text}
+                        <div class="time">${new Date(msg.time).toLocaleTimeString()}</div>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+
+        document.getElementById('privateChatSend').onclick = sendPrivateMessage;
+        document.getElementById('privateChatInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendPrivateMessage();
+        });
+
+        function sendPrivateMessage() {
+            if (!currentChatWith) return;
+            
+            const input = document.getElementById('privateChatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            const chatId = [currentUser.username, currentChatWith].sort().join('_');
+            const messageId = database.ref('privateMessages/' + chatId).push().key;
+            
+            const messageData = {
+                sender: currentUser.username,
+                receiver: currentChatWith,
+                text: text,
+                time: Date.now()
+            };
+            
+            // Save message
+            database.ref('privateMessages/' + chatId + '/' + messageId).set(messageData);
+            
+            // Update chat list for both users
+            database.ref('privateChats/' + currentUser.username + '/' + currentChatWith).set({
+                lastMessage: text,
+                timestamp: Date.now()
+            });
+            
+            database.ref('privateChats/' + currentChatWith + '/' + currentUser.username).set({
+                lastMessage: text,
+                timestamp: Date.now()
+            });
+            
+            // Send notification
+            sendNotification(currentChatWith, `${currentUser.username}: ${text}`);
+            
+            input.value = '';
+        }
+
+        // =================== NOTIFICATION SYSTEM ===================
+        function loadNotifications() {
+            if (!currentUser) return;
+            
+            database.ref('notifications/' + currentUser.username).on('value', (snapshot) => {
+                const notifs = snapshot.val() || {};
+                notifications = Object.values(notifs);
+                updateNotificationBadge();
+            });
+        }
+
+        function updateNotificationBadge() {
+            const badge = document.getElementById('notifBadge');
+            const unreadCount = notifications.filter(n => !n.read).length;
+            
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.classList.remove('d-none');
+            } else {
+                badge.classList.add('d-none');
+            }
+        }
+
+        function sendNotification(toUser, message) {
+            database.ref('notifications/' + toUser).push().set({
+                message: message,
+                from: currentUser.username,
+                time: Date.now(),
+                read: false
+            });
+        }
+
+        document.getElementById('notifToggle').onclick = function() {
+            const container = document.getElementById('notifList');
+            container.innerHTML = '';
+            
+            notifications.forEach((notif, index) => {
+                const div = document.createElement('div');
+                div.className = 'user-item';
+                div.innerHTML = `
+                    <div class="user-avatar"><i class="fas fa-bell"></i></div>
+                    <div class="user-info">
+                        <div class="user-name">${notif.from}</div>
+                        <div class="user-role">${notif.message}</div>
+                        <small>${new Date(notif.time).toLocaleString()}</small>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            
+            document.getElementById('notifModal').style.display = 'flex';
+            
+            // Mark as read
+            notifications.forEach((notif, index) => {
+                if (!notif.read) {
+                    database.ref('notifications/' + currentUser.username + '/' + index).update({ read: true });
+                }
+            });
+        };
+
+        // =================== DASHBOARD INIT ===================
+        function initDashboard() {
+            // Update user info
+            document.getElementById('userRoleDisplay').textContent = currentUser.role.toUpperCase();
+            document.getElementById('accountInfo').innerHTML = `
+                <div><strong>Username:</strong> ${currentUser.username}</div>
+                <div><strong>Role:</strong> ${currentUser.role}</div>
+                <div><strong>Dibuat oleh:</strong> ${currentUser.createdBy}</div>
+            `;
+
+            // Load tools
+            loadTools();
+            loadGames();
+            loadMarketplace();
+
+            // Event listeners
+            document.getElementById('menuToggle').onclick = () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            };
+
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.onclick = function() {
+                    const page = this.getAttribute('data-page');
+                    if (page) showPage(page);
+                    document.getElementById('sidebar').classList.remove('open');
+                };
+            });
+
+            document.getElementById('logoutBtn').onclick = logout;
+            document.getElementById('userToggle').onclick = showProfile;
+            document.getElementById('themeToggle').onclick = toggleTheme;
+            document.getElementById('soundToggle').onclick = toggleSound;
+            document.getElementById('chatUserToggle').onclick = () => showPage('chatPrivate');
+
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.onclick = function() {
+                    const page = this.getAttribute('data-page');
+                    showPage(page);
+                    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                };
+            });
+        }
+
+        // =================== UTILITY FUNCTIONS ===================
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            const pageElement = document.getElementById(`page${pageId.charAt(0).toUpperCase() + pageId.slice(1)}`);
+            if (pageElement) {
+                pageElement.classList.add('active');
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.color = type === 'error' ? '#ff5555' : '#00ff00';
+        }
+
+        function logout() {
+            if (confirm("Yakin ingin logout?")) {
+                database.ref('onlineUsers/' + currentUser.username).remove();
+                currentUser = null;
+                document.getElementById('app').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('loginUsername').value = '';
+                document.getElementById('loginPassword').value = '';
+                document.getElementById('loginMsg').textContent = '';
+            }
+        }
+
+        function toggleTheme() {
+            document.body.style.background = document.body.style.background === 'rgb(240, 240, 240)' ? '#0a0a0a' : '#f0f0f0';
+        }
+
+        function toggleSound() {
+            // Implement sound toggle
+        }
+
+        function showProfile() {
+            alert(`Profile:\nUsername: ${currentUser.username}\nRole: ${currentUser.role}\nCreated by: ${currentUser.createdBy}`);
+        }
+
+        // =================== LIVE UPDATES ===================
+        function startLiveUpdates() {
+            // Update time
+            setInterval(() => {
+                document.getElementById('liveTime').textContent = new Date().toLocaleTimeString();
+            }, 1000);
+
+            // Update stats
+            setInterval(() => {
+                document.getElementById('onlineCount').textContent = Object.keys(onlineUsers).length;
+                document.getElementById('totalUsers').textContent = Object.keys(allUsers).length;
+            }, 5000);
+        }
+
+        // =================== LOAD ADDITIONAL FEATURES ===================
+        function loadTools() {
+            const tools = [
+                { name: 'Kalender', icon: 'fas fa-calendar', func: 'openKalender' },
+                { name: 'Curi Code Web', icon: 'fas fa-code', func: 'curiCodeWeb' },
+                { name: 'Translator', icon: 'fas fa-language', func: 'openTranslator' },
+                { name: 'Kalkulator', icon: 'fas fa-calculator', func: 'openKalkulator' },
+                { name: 'Tracking WiFi', icon: 'fas fa-wifi', func: 'trackWifi' },
+                { name: 'Foto Tracking', icon: 'fas fa-camera', func: 'trackFoto' },
+                { name: 'Satelit Tracker', icon: 'fas fa-satellite-dish', func: 'trackSatelit' },
+                { name: 'Pesawat Tracker', icon: 'fas fa-plane-departure', func: 'trackPesawat' },
+                { name: 'Cuaca Detail', icon: 'fas fa-thermometer-half', func: 'openCuacaDetail' },
+                { name: 'Berita Global', icon: 'fas fa-newspaper', func: 'openBerita' },
+                { name: 'Defense System', icon: 'fas fa-shield-alt', func: 'aktifkanDefense' },
+                { name: 'Bug Hunter', icon: 'fas fa-bug', func: 'scanBug' },
+                { name: 'Terminal', icon: 'fas fa-terminal', func: 'openTerminal' },
+                { name: 'Database Viewer', icon: 'fas fa-database', func: 'openDatabase' },
+                { name: 'QR Generator', icon: 'fas fa-qrcode', func: 'openQR' },
+                { name: 'Password Manager', icon: 'fas fa-lock', func: 'openPasswordManager' },
+                { name: 'Analytics', icon: 'fas fa-chart-line', func: 'openAnalytics' },
+                { name: 'Audio Editor', icon: 'fas fa-music', func: 'openAudioEditor' },
+                { name: 'Video Tools', icon: 'fas fa-video', func: 'openVideoTools' },
+                { name: 'Image Tools', icon: 'fas fa-image', func: 'openImageTools' },
+                { name: 'PDF Tools', icon: 'fas fa-file-contract', func: 'openPDFTools' },
+                { name: 'Network Scanner', icon: 'fas fa-network-wired', func: 'scanNetwork' },
+                { name: 'Stealth Mode', icon: 'fas fa-user-secret', func: 'aktifkanStealth' },
+                { name: 'History Cleaner', icon: 'fas fa-history', func: 'clearHistory' },
+                { name: 'System Optimizer', icon: 'fas fa-bolt', func: 'optimizeSystem' }
+            ];
+
+            const container = document.getElementById('toolsGrid');
+            tools.forEach(tool => {
+                const div = document.createElement('div');
+                div.className = 'tool-card';
+                div.style = 'background:rgba(30,40,50,0.8); border-radius:8px; padding:1rem; text-align:center; cursor:pointer; border:1px solid #00aa00;';
+                div.innerHTML = `<i class="${tool.icon} fa-2x"></i><h4>${tool.name}</h4>`;
+                div.onclick = () => eval(tool.func + '()');
+                container.appendChild(div);
+            });
+        }
+
+        function loadGames() {
+            const games = [
+                { name: 'Catur', icon: 'fas fa-chess' },
+                { name: 'Dadu', icon: 'fas fa-dice' },
+                { name: 'Tebak Kata', icon: 'fas fa-puzzle-piece' },
+                { name: 'Tebak Huruf', icon: 'fas fa-font' },
+                { name: 'Tebak Angka', icon: 'fas fa-brain' },
+                { name: 'Tebak Bendera', icon: 'fas fa-flag' },
+                { name: 'Tebak Lagu', icon: 'fas fa-music' },
+                { name: 'Tebak Film', icon: 'fas fa-film' },
+                { name: 'Tembak UFO', icon: 'fas fa-gamepad' },
+                { name: 'Snake', icon: 'fas fa-snake' },
+                { name: 'Pong', icon: 'fas fa-table-tennis' },
+                { name: 'Maze', icon: 'fas fa-maze' },
+                { name: 'Aim Trainer', icon: 'fas fa-crosshairs' },
+                { name: 'Balap Mobil', icon: 'fas fa-car' },
+                { name: 'Lari Tak Terhingga', icon: 'fas fa-running' },
+                { name: 'Ghost Hunter', icon: 'fas fa-ghost' },
+                { name: 'Robot War', icon: 'fas fa-robot' },
+                { name: 'Dragon Slayer', icon: 'fas fa-dragon' },
+                { name: 'Treasure Hunt', icon: 'fas fa-treasure-chest' },
+                { name: 'Trivia Quiz', icon: 'fas fa-question-circle' }
+            ];
+
+            const container = document.getElementById('gamesGrid');
+            games.forEach(game => {
+                const div = document.createElement('div');
+                div.className = 'game-card';
+                div.style = 'background:rgba(30,40,50,0.8); border-radius:8px; padding:1rem; text-align:center; cursor:pointer; border:1px solid #00aa00;';
+                div.innerHTML = `<i class="${game.icon} fa-2x"></i><h4>${game.name}</h4>`;
+                container.appendChild(div);
+            });
+        }
+
+        function loadMarketplace() {
+            const items = [
+                { name: 'APK Bug 123 Hari', price: '40K' },
+                { name: 'APK Bug 60 Hari', price: '30K' },
+                { name: 'APK Bug 31 Hari', price: '21K' },
+                { name: 'APK Bug 1 Bulan', price: '60K' },
+                { name: 'APK Bug 2 Bulan', price: '110K' },
+                { name: 'APK Bug 5 Hari', price: '3K' },
+                { name: 'APK Bug 8 Hari', price: '5K' },
+                { name: 'APK Bug 10 Hari', price: '7K' },
+                { name: 'APK Bug 41 Hari', price: '34K' },
+                { name: 'APK Bug 230 Hari', price: '53K' }
+            ];
+
+            const container = document.getElementById('marketGrid');
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'market-card';
+                div.style = 'background:rgba(30,40,50,0.8); border-radius:8px; padding:1rem; text-align:center; cursor:pointer; border:1px solid #00aa00;';
+                div.innerHTML = `<h4>${item.name}</h4><div style="color:#00ff00; font-size:1.2rem;">${item.price}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        // =================== INIT SYSTEM ===================
+        window.onload = startBooting;
+    </script>
+</body>
+</html>
